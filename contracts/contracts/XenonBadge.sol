@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+// XenonBadge — On-chain achievement badge system
+contract XenonBadge {
+    address public owner;
+    struct BadgeType { string name; string description; uint256 awarded; bool active; }
+    BadgeType[] public badgeTypes;
+    mapping(address => mapping(uint256 => bool)) public hasBadge;
+    mapping(address => uint256[]) private userBadgeList;
+    event BadgeTypeCreated(uint256 indexed typeId, string name);
+    event BadgeAwarded(address indexed user, uint256 indexed typeId, string badgeName);
+    constructor() { owner = msg.sender; }
+    modifier onlyOwner() { require(msg.sender == owner, "Not owner"); _; }
+    function createBadgeType(string calldata name, string calldata desc) external onlyOwner returns (uint256) {
+        badgeTypes.push(BadgeType(name, desc, 0, true));
+        emit BadgeTypeCreated(badgeTypes.length - 1, name);
+        return badgeTypes.length - 1;
+    }
+    function award(address user, uint256 typeId) external onlyOwner {
+        require(typeId < badgeTypes.length, "Invalid type");
+        require(badgeTypes[typeId].active, "Badge inactive");
+        require(!hasBadge[user][typeId], "Already has badge");
+        hasBadge[user][typeId] = true;
+        userBadgeList[user].push(typeId);
+        badgeTypes[typeId].awarded++;
+        emit BadgeAwarded(user, typeId, badgeTypes[typeId].name);
+    }
+    function getBadges(address user) external view returns (uint256[] memory) { return userBadgeList[user]; }
+    function badgeCount() external view returns (uint256) { return badgeTypes.length; }
+}
